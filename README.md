@@ -2,7 +2,7 @@
 
 A Chrome extension for importing Markdown image prompts into a saved queue beside Google Flow. Independent project; not affiliated with Google.
 
-**Status: version 0.2, experimental.** Prompt submission has been manually verified. Project creation and automatic completion detection have local test coverage and still need live verification. Model/settings selection and project naming remain manual; project download is not implemented.
+**Status: version 0.2, experimental.** Prompt submission has been manually verified. Model/settings selection and project naming remain manual; project download is not implemented.
 
 ## Requirements
 
@@ -87,4 +87,4 @@ The extension has access only to `https://flow.google.com/*`. It uses the signed
 
 ## License
 
-No license has been selected. The package is marked `UNLICENSED` and is not published to npm.
+Licensed under the [MIT License](LICENSE).
