@@ -1,0 +1,20 @@
+.env
+.env.*
+!.env.example
+node_modules/
+coverage/
+*.zip
+
+# Local diagnostics and generated architecture previews
+/floorplan/
+flow-page-diagnostics*.json
+/diagnostics/
+*.log
+
+# Local tools and operating-system files
+/.codex/
+/.agents/
+/.aws/
+.DS_Store
+Thumbs.db
+Desktop.ini

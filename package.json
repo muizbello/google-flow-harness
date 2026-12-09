@@ -1,0 +1,15 @@
+{
+  "name": "google-flow-harness",
+  "version": "0.2.0",
+  "description": "A Chrome extension that runs Markdown image scene queues in Google Flow.",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "test": "node --test",
+    "check": "node --check extension/core.js && node --check extension/runner.js && node --check extension/panel.js && node --check extension/flow.js && node --check extension/background.js"
+  }
+}

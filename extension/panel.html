@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flow Scene Queue</title>
+  <link rel="stylesheet" href="panel.css">
+  <script type="module" src="panel.js"></script>
+</head>
+<body>
+  <header><span class="eyebrow">FLOW HARNESS · 0.2</span><h1>Scene queue</h1><p>Your Markdown, one image at a time.</p></header>
+  <aside>For automatic runs, enable <strong>Show tile details</strong> and <strong>Clear prompt on submit</strong> in Flow settings. Keep this panel and the Flow tab open. Avoid editing or generating manually during a run.</aside>
+  <section aria-label="Import scenes">
+    <label for="file">Import Markdown</label>
+    <input id="file" type="file" accept=".md,.markdown,text/markdown,text/plain">
+    <p class="hint">Use # Project name, then ## Scene headings with prompt text beneath each.</p>
+    <button id="create" type="button" class="secondary" disabled>Create project</button>
+    <p class="hint">Create from <a href="https://flow.google.com/" target="_blank" rel="noopener noreferrer">Flow home</a>, or run in your open project.</p>
+  </section>
+  <section>
+    <h2 id="title">No scenes imported</h2>
+    <p id="progress">Choose a Markdown file to begin.</p>
+    <p id="project" class="hint"></p>
+    <ol id="scenes"></ol>
+  </section>
+  <section aria-label="Generation controls">
+    <label class="confirmation"><input id="settings" type="checkbox"> I checked image mode, x1 output, the intended model, Show tile details and Clear prompt on submit.</label>
+    <button id="run" type="button" disabled>Run / Resume queue</button>
+    <button id="pause" type="button" class="secondary">Pause queue</button>
+    <button id="send" type="button" disabled>Send next scene</button>
+    <div id="review" hidden>
+      <p>If automatic tracking cannot confirm the result, check Flow before resolving it manually. A click alone does not confirm a completed image.</p>
+      <button id="done" type="button">Image finished — mark complete</button>
+      <button id="retry" type="button" class="secondary">No generation occurred — allow retry</button>
+    </div>
+    <p id="message" role="status" aria-live="polite"></p>
+  </section>
+  <footer><button id="diagnostics" type="button" class="secondary">Save page diagnostics</button><p class="hint">Collects visible control labels and states, not cookies or tokens. Review the file before sharing it.</p></footer>
+</body>
+</html>

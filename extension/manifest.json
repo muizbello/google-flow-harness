@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "Flow Scene Queue",
+  "version": "0.2.0",
+  "description": "Run a saved Markdown scene queue in Google Flow with image-result tracking and pause/resume.",
+  "minimum_chrome_version": "116",
+  "permissions": ["sidePanel", "storage"],
+  "host_permissions": ["https://flow.google.com/*"],
+  "action": {"default_title": "Open Flow Scene Queue"},
+  "background": {"service_worker": "background.js"},
+  "side_panel": {"default_path": "panel.html"},
+  "content_scripts": [{
+    "matches": ["https://flow.google.com/*"],
+    "js": ["flow.js"],
+    "run_at": "document_idle"
+  }]
+}

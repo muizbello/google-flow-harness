@@ -1,0 +1,32 @@
+:root { color-scheme: dark; font-family: system-ui, sans-serif; background: #131715; color: #edf2ee; }
+* { box-sizing: border-box; }
+body { margin: 0 auto; padding: 22px 18px; max-width: 580px; font-size: 14px; line-height: 1.5; }
+h1 { font-size: 30px; letter-spacing: -1px; margin: 5px 0; }
+h2 { font-size: 18px; margin: 0; overflow-wrap: anywhere; }
+p { margin: 8px 0; }
+a { color: #b5e0be; }
+header p, .hint { color: #aab7af; }
+.eyebrow { color: #b5e0be; font-size: 10px; letter-spacing: 1.5px; font-weight: 700; }
+aside { background: #26281c; border-left: 3px solid #d2c47b; padding: 12px; margin: 22px 0; font-size: 12px; }
+section { margin: 22px 0; }
+label { display: block; font-weight: 600; margin-bottom: 8px; }
+input[type="file"] { width: 100%; padding: 12px; background: #202823; border: 1px dashed #607366; border-radius: 8px; }
+input::file-selector-button { padding: 6px 10px; margin-right: 8px; cursor: pointer; }
+.hint { font-size: 12px; }
+.confirmation { display: flex; gap: 9px; align-items: start; font-size: 12px; font-weight: 400; }
+.confirmation input { margin-top: 4px; accent-color: #b5e0be; }
+button { width: 100%; padding: 12px; border: 1px solid transparent; border-radius: 7px; background: #b5e0be; color: #132317; font: inherit; font-weight: 600; cursor: pointer; margin: 5px 0; }
+button:hover:enabled { filter: brightness(1.08); }
+button:disabled { opacity: .45; cursor: not-allowed; }
+button.secondary { color: #e1ebe4; background: #222c26; border-color: #405347; }
+:focus-visible { outline: 2px solid #ebd591; outline-offset: 3px; }
+ol { list-style: none; padding: 0; max-height: 330px; overflow: auto; }
+li { margin: 9px 0; padding: 12px; border: 1px solid #344239; border-radius: 7px; }
+li[data-status="review"] { border-color: #d2c47b; }
+li[data-status="done"] { opacity: .65; }
+summary { cursor: pointer; overflow-wrap: anywhere; font-weight: 600; }
+li small { display: block; color: #b5c6ba; margin: 4px 0; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 12px; }
+#message { overflow-wrap: anywhere; }
+#message[data-error="true"] { color: #ffb8ab; }
+footer { border-top: 1px solid #344239; padding-top: 15px; }
