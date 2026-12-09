@@ -71,8 +71,52 @@
     return { clicked: click };
   }
 
+  function listProjects() {
+    if (location.pathname !== "/") throw new Error("Open Flow home to load its project list.");
+    const projects = new Map();
+    for (const card of document.querySelectorAll("flow-project-card")) {
+      const link = card.querySelector('a[aria-label="Open project"]');
+      const path = link?.getAttribute("href");
+      const name = compact(card.querySelector(".project-title-text")?.textContent || "");
+      if (!path || !/^\/project\/[a-zA-Z0-9-]+\/?$/.test(path) || !name) continue;
+      const url = location.origin + path.replace(/\/$/, "");
+      projects.set(url, { name, url });
+    }
+    return [...projects.values()];
+  }
+
   function visible(element) {
     return element.getClientRects().length > 0 && getComputedStyle(element).visibility !== "hidden";
+  }
+
+  function projectMenu(expected) {
+    assertProject(expected);
+    const buttons = [...document.querySelectorAll('button[aria-label="More options"][aria-haspopup="menu"]')].filter(visible);
+    if (buttons.length > 1) throw new Error("More than one More options menu is visible. No download was requested.");
+    const button = buttons[0];
+    return button && !button.matches(":disabled") && button.getAttribute("aria-disabled") !== "true" ? button : null;
+  }
+
+  async function downloadProject(message) {
+    const menu = projectMenu(message.projectUrl);
+    if (!menu) throw new Error("The project's More options button is not ready. No download was requested.");
+    if (menu.getAttribute("aria-expanded") !== "true") menu.click();
+    for (let poll = 0; poll < 50; poll++) {
+      assertProject(message.projectUrl);
+      const items = [...document.querySelectorAll('[role="menuitem"]')].filter(visible).filter((item) =>
+        compact(item.querySelector(".label")?.textContent || item.getAttribute("aria-label") || "") === "Download project");
+      if (items.length > 1) throw new Error("Multiple Download project controls are visible. No download was requested.");
+      if (items.length === 1) {
+        const item = items[0];
+        if (item.matches(":disabled") || item.getAttribute("aria-disabled") === "true") {
+          throw new Error("Flow has disabled Download project. No download was requested.");
+        }
+        item.click();
+        return { requested: true };
+      }
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    throw new Error("Download project did not appear. No download was requested. Save page diagnostics with the menu open.");
   }
 
   function onlyVisible(selector) {
@@ -164,8 +208,8 @@
 
   chrome.runtime.onMessage.addListener((message, sender, respond) => {
     if (sender.id !== chrome.runtime.id || !message || message.source !== "flow-scene-queue") return false;
-    if (message.action === "diagnostics") {
-      try { respond({ ok: true, data: diagnostics() }); }
+    if (["diagnostics", "list-projects"].includes(message.action)) {
+      try { respond({ ok: true, data: message.action === "list-projects" ? listProjects() : diagnostics() }); }
       catch (error) { respond({ ok: false, error: error.message }); }
       return false;
     }
@@ -174,13 +218,18 @@
       catch (error) { respond({ ok: false, error: error.message }); }
       return false;
     }
-    if (message.action !== "submit") return false;
+    if (message.action === "check-download") {
+      try { respond({ ok: true, data: { ready: !!projectMenu(message.projectUrl) } }); }
+      catch (error) { respond({ ok: false, error: error.message }); }
+      return false;
+    }
+    if (!["submit", "download-project"].includes(message.action)) return false;
     if (busy) {
-      respond({ ok: false, error: "A submission is already in progress. Check Flow before retrying." });
+      respond({ ok: false, error: "A Flow action is already in progress. Check Flow before retrying." });
       return false;
     }
     busy = true;
-    submit(message)
+    (message.action === "download-project" ? downloadProject(message) : submit(message))
       .then((data) => respond({ ok: true, data }))
       .catch((error) => respond({ ok: false, error: error.message }))
       .finally(() => { busy = false; });

@@ -10,6 +10,16 @@
 <body>
   <header><span class="eyebrow">FLOW HARNESS · 0.2</span><h1>Scene queue</h1><p>Your Markdown, one image at a time.</p></header>
   <aside>For automatic runs, enable <strong>Show tile details</strong> and <strong>Clear prompt on submit</strong> in Flow settings. Keep this panel and the Flow tab open. Avoid editing or generating manually during a run.</aside>
+  <section aria-label="Existing projects">
+    <h2>Existing projects</h2>
+    <button id="load-projects" type="button" class="secondary">Load projects from Flow home</button>
+    <label for="project-picker">Select a project</label>
+    <select id="project-picker" disabled><option value="">Load projects first</option></select>
+    <button id="open-project" type="button" class="secondary" disabled>Open selected project</button>
+    <button id="download-project" type="button" disabled>Download selected project</button>
+    <p class="hint">Download opens a new tab and uses Flow's Download project action. Keep the panel and tab open until the request is sent. Check Chrome's downloads for completion.</p>
+    <p class="hint">Lists projects currently loaded on Flow home. Scroll there to load more, then refresh this list. Opens a new tab; your saved scene queue stays linked to its original project.</p>
+  </section>
   <section aria-label="Import scenes">
     <label for="file">Import Markdown</label>
     <input id="file" type="file" accept=".md,.markdown,text/markdown,text/plain">

@@ -2,7 +2,7 @@
 
 Version 0.2 provides project creation, automatic sequencing, conservative image-result matching and pause/resume. Prompt submission has been manually verified. The new creation and completion paths have local test coverage and await live verification.
 
-Current limitations: image settings and project naming remain manual. Automatic runs require Show tile details and Clear prompt on submit. Completion requires a new loaded image with the exact prompt in its nearby single-image container, stable across polls with no visible progress indicator. Ambiguous or missing evidence stops the run for manual review. The panel and Flow tab must stay open. Downloading projects is not implemented.
+Current limitations: image settings and project naming remain manual. Automatic runs require Show tile details and Clear prompt on submit. Completion requires a new loaded image with the exact prompt in its nearby single-image container, stable across polls with no visible progress indicator. Ambiguous or missing evidence stops the run for manual review. The panel and Flow tab must stay open. Existing projects can be selected from loaded home-page cards and opened or downloaded individually through Flow's native controls. Download requests await live verification; file completion is checked in Chrome.
 
 The goal is to turn a Markdown scene breakdown into one Google Flow project containing separate images generated sequentially. Images are the primary output to limit credit usage. Downloading the project is optional.
 
@@ -10,7 +10,7 @@ The Chrome side panel contains a file picker, prompt preview, queue status and s
 
 Markdown uses a project heading and one second-level heading per scene. Validate and preview all scenes before generation. Create one project, submit one image prompt, observe its result, save progress, then continue. Use one image output per scene and wait for completion before submitting the next. Verify those settings in the browser. Pause on errors, login challenges or uncertain submissions; never blindly retry a potentially charged generation. Resume uses the persisted prompts, bound project, and generation attempt IDs; importing another file explicitly replaces the saved queue after confirmation. Treat prompt text as data when rendering the preview.
 
-Optional project download follows only after its browser workflow is verified. Model choice is made in Flow's image settings. Video generation and timeline assembly are outside the initial scope.
+Project download uses the supplied More options and Download project controls. A selected project opens in a new tab; the extension waits for its controls and clicks Download project once. It never retries the download after an uncertain reply. Export contents, file naming and save location are controlled by Flow and Chrome. Batch download and file-completion monitoring are outside the current scope. Model choice is made in Flow's image settings. Video generation and timeline assembly are outside the initial scope.
 
 The verified entry points are the contenteditable textbox labeled "What do you want to create?" and the submit button labeled "Start generation". Project creation and completion matching still need verification against the current rendered page. Diagnostic exports help inspect those controls without collecting cookies, authorization headers or raw session storage.
 

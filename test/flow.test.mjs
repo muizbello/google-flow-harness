@@ -27,6 +27,7 @@ function browser(options = {}) {
   const context = {
     document: {
       querySelectorAll(selector) {
+        if (selector === "flow-project-card") return options.projects || [];
         if (selector.startsWith('[role="textbox"]')) return options.duplicate ? [editor, editor] : [editor];
         if (selector === "img") return images;
         if (selector === '[role="alert"]') return notices;
@@ -57,6 +58,25 @@ function browser(options = {}) {
     images, notices, tick: () => { now += 1100; }
   };
 }
+
+test("lists loaded named project cards, deduplicates URLs and ignores unsafe links", async () => {
+  const card = (path, name) => ({ querySelector: (selector) => selector.startsWith("a[")
+    ? { getAttribute: () => path } : { textContent: name } });
+  const projects = [card("/project/a", " First "), card("/project/a/", "First"),
+    card("/project/b", "First"), card("https://example.com/project/c", "External"),
+    card("//example.com/project/c", "External"), card("javascript:alert(1)", "Script"),
+    card("/project/c?token=secret", "Query"), card("/project/d", " ")];
+  const page = browser({ home: true, projects });
+  const reply = await page.send({ action: "list-projects" });
+  assert.equal(reply.ok, true);
+  assert.deepEqual(JSON.parse(JSON.stringify(reply.data)), [
+    { name: "First", url: "https://flow.google.com/project/a" },
+    { name: "First", url: "https://flow.google.com/project/b" }
+  ]);
+  assert.equal(page.clicks(), 0);
+  assert.equal(page.edits(), 0);
+  assert.equal((await browser({ projects }).send({ action: "list-projects" })).ok, false);
+});
 
 test("inserts the exact prompt before clicking once, without claiming completion", async () => {
   const page = browser();

@@ -14,6 +14,7 @@ async function panel(options = {}) {
   let locked = false;
   let paused = false;
   let creates = 0;
+  const opened = [];
   let tabUrl = options.home ? "https://flow.google.com/" : "https://flow.google.com/project/abc-123";
   const elements = new Map();
   const element = () => ({
@@ -49,9 +50,11 @@ async function panel(options = {}) {
         onChanged: { addListener() {} }
       },
       tabs: {
+        async create(settings) { opened.push(settings); },
         async query() { return [{ id: 1, url: tabUrl }]; },
         async get() { return { id: 1, url: tabUrl }; },
         async sendMessage(id, message) {
+          if (message.action === "list-projects") return { ok: true, data: options.projects || [] };
           if (message.action === "check-create-project") return options.noCreate ? { ok: false, error: "New project button missing" } : { ok: true };
           if (message.action === "create-project") {
             assert.equal(saved.creation.tabId, 1);
@@ -73,7 +76,7 @@ async function panel(options = {}) {
   vm.runInNewContext(source, context);
   await new Promise(setImmediate);
   return {
-    get, sends: () => sends, saved: () => saved, creates: () => creates,
+    get, sends: () => sends, saved: () => saved, creates: () => creates, opened,
     click: (id) => get(id).handlers.click(),
     async import() {
       get("file").files = [{ name: "scenes.md", size: markdown.length, text: async () => markdown }];
@@ -81,6 +84,36 @@ async function panel(options = {}) {
     }
   };
 }
+
+test("project picker opens only a loaded project without rebinding the saved queue", async () => {
+  const saved = core.reserveSubmission(core.parseMarkdown(markdown), "https://flow.google.com/project/original");
+  const projects = [{ name: "<b>First</b>", url: "https://flow.google.com/project/selected" }];
+  const app = await panel({ home: true, projects, saved });
+  await app.click("open-project");
+  assert.equal(app.opened.length, 0);
+  await app.click("load-projects");
+  assert.equal(app.get("project-picker").children[1].textContent, "<b>First</b>");
+  app.get("project-picker").value = "https://example.com/project/selected";
+  await app.click("open-project");
+  assert.equal(app.opened.length, 0);
+  app.get("project-picker").value = projects[0].url;
+  await app.click("open-project");
+  assert.equal(app.opened[0].url, projects[0].url);
+  assert.equal(app.opened[0].active, true);
+  assert.deepEqual(app.saved(), saved);
+  assert.equal(app.sends(), 0);
+  assert.equal(app.get("settings").checked, false);
+});
+
+test("project picker rejects invalid lists and remains disabled for an empty list", async () => {
+  for (const projects of [[], {}, [{ name: "Bad", url: "https://example.com/project/a" }], [{ name: "", url: "https://flow.google.com/project/a" }]]) {
+    const app = await panel({ home: true, projects });
+    await app.click("load-projects");
+    assert.equal(app.get("project-picker").disabled, true);
+    assert.equal(app.get("open-project").disabled, true);
+    assert.equal(app.opened.length, 0);
+  }
+});
 
 test("panel saves review state before contacting Flow and never advances from a click reply", async () => {
   const app = await panel();

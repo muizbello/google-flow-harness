@@ -3,6 +3,7 @@ import { runQueue } from "./runner.js";
 
 const el = (id) => document.getElementById(id);
 let busy = false;
+let projects = [];
 
 async function readQueue() {
   const { queue } = await chrome.storage.local.get("queue");
@@ -43,6 +44,10 @@ async function render() {
   el("run").disabled = busy || index === -1 || !el("settings").checked;
   el("create").disabled = busy || !queue || !!queue.projectUrl;
   el("settings").disabled = busy;
+  el("load-projects").disabled = busy;
+  el("project-picker").disabled = busy || !projects.length;
+  el("open-project").disabled = busy || !projects.some((project) => project.url === el("project-picker").value);
+  el("download-project").disabled = el("open-project").disabled;
   for (const id of ["file", "done", "retry"]) el(id).disabled = busy;
 }
 
@@ -83,6 +88,70 @@ async function action(work) {
     await render().catch((error) => notice(error.message, true));
   }
 }
+
+el("load-projects").addEventListener("click", () => action(async () => {
+  projects = [];
+  el("project-picker").replaceChildren();
+  const data = await askFlow(await activeTab(false), "list-projects");
+  if (!Array.isArray(data)) throw new Error("Flow returned an invalid project list. Refresh Flow and try again.");
+  projects = data.map((project) => {
+    if (!project || typeof project.name !== "string" || !project.name.trim()) throw new Error("Flow returned a project without a name.");
+    return { name: project.name, url: projectUrl(project.url) };
+  });
+  const placeholder = document.createElement("option");
+  placeholder.value = "";
+  placeholder.textContent = projects.length ? "Choose a project" : "No projects loaded";
+  el("project-picker").append(placeholder);
+  for (const project of projects) {
+    const option = document.createElement("option");
+    option.value = project.url;
+    option.textContent = project.name;
+    el("project-picker").append(option);
+  }
+  el("project-picker").value = "";
+  notice(`Loaded ${projects.length} projects. Scroll Flow home to load more, then refresh this list.`);
+}));
+
+el("project-picker").addEventListener("change", () => render().catch((error) => notice(error.message, true)));
+el("open-project").addEventListener("click", () => action(async () => {
+  const selected = projects.find((project) => project.url === el("project-picker").value);
+  if (!selected) throw new Error("Select a loaded project first.");
+  await chrome.tabs.create({ url: projectUrl(selected.url), active: true });
+  el("settings").checked = false;
+  notice(`Opened ${selected.name} in a new tab. The saved scene queue has not been changed.`);
+}));
+
+el("download-project").addEventListener("click", () => action(async () => {
+  const selected = projects.find((project) => project.url === el("project-picker").value);
+  if (!selected) throw new Error("Select a loaded project first.");
+  const url = projectUrl(selected.url);
+  const tab = await chrome.tabs.create({ url, active: true });
+  el("settings").checked = false;
+  notice(`Opening ${selected.name} for download. Keep the panel and new tab open.`);
+  let ready = false;
+  for (let poll = 0; poll < 30; poll++) {
+    const current = await chrome.tabs.get(tab.id);
+    if (current.status === "complete") {
+      if (projectUrl(current.url) !== url) throw new Error("The download tab changed projects. No download was requested.");
+      let reply;
+      try {
+        reply = await chrome.tabs.sendMessage(tab.id, { source: "flow-scene-queue", action: "check-download", projectUrl: url });
+      } catch {
+        // Only this read-only readiness check can retry while the content script loads.
+        reply = null;
+      }
+      if (reply && !reply.ok) throw new Error(reply.error || "Could not check Flow's download controls.");
+      if (reply?.data?.ready === true) { ready = true; break; }
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  if (!ready) throw new Error("Flow's download controls did not become ready. No download was requested. Check the new tab and your sign-in.");
+  let result;
+  try { result = await askFlow(tab, "download-project", { projectUrl: url }); }
+  catch (error) { throw new Error(`${error.message} Check Chrome's downloads before retrying; no automatic retry will be sent.`); }
+  if (result?.requested !== true) throw new Error("The download request was not confirmed. Check Chrome's downloads before retrying.");
+  notice(`Download requested for ${selected.name}. Check Chrome's downloads for progress and completion. Keep the Flow tab open while it prepares the file.`);
+}));
 
 el("file").addEventListener("change", () => action(async () => {
   const file = el("file").files[0];

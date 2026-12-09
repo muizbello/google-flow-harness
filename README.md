@@ -2,7 +2,7 @@
 
 A Chrome extension for importing Markdown image prompts into a saved queue beside Google Flow. Independent project; not affiliated with Google.
 
-**Status: version 0.2, experimental.** Prompt submission has been manually verified. Model/settings selection and project naming remain manual; project download is not implemented.
+**Status: version 0.2, experimental.** Prompt submission has been manually verified. Model/settings selection and project naming remain manual. Project selection and native download requests are implemented and await live verification.
 
 ## Requirements
 
@@ -26,6 +26,14 @@ Progress stays in local extension storage across panel closure or browser restar
 Each submission receives a saved attempt ID before the Generate click. Resume inspects an existing attempt instead of sending it again. Reloading Flow loses its in-memory tracking record: the runner stops and asks for manual confirmation rather than recreating the request. If the first project-creation reply is lost, another Create project action checks the previously recorded tab instead of clicking New project again.
 
 The original **Send next scene** mode remains available. **Image finished — mark complete** and **No generation occurred — allow retry** are manual recovery controls. Inspect Flow before using them; a retry can spend credits twice. Clear leftover prompt text yourself before retrying. Existing prompt drafts are not overwritten.
+
+## Browse existing projects
+
+Open Flow home, then click **Load projects from Flow home** in the side panel. Select a project and click **Open selected project** to open it in a new tab. The list includes only project cards currently loaded on Flow home; scroll there to load more and click the load button again. Opening a project does not replace the saved queue or change its project binding. These controls are unavailable during an active queue run.
+
+Click **Download selected project** to open the selection in a new tab and invoke Flow's **More options → Download project** action. The extension waits for the project controls, then sends one download request. Keep the side panel open until the request is sent, and keep the Flow tab open while the file is prepared. Chrome controls the save location and any download prompts; check Chrome's downloads for progress and completion. The extension does not confirm file completion or inspect the exported contents.
+
+Missing, disabled or ambiguous controls stop the action. Only read-only readiness checks retry automatically. If the download reply is lost, check Chrome's downloads before trying again to avoid a duplicate. Each click handles one selected project; batch downloads are not implemented. No additional extension permissions are required.
 
 ## How automatic completion works
 

@@ -12,6 +12,7 @@ section { margin: 22px 0; }
 label { display: block; font-weight: 600; margin-bottom: 8px; }
 input[type="file"] { width: 100%; padding: 12px; background: #202823; border: 1px dashed #607366; border-radius: 8px; }
 input::file-selector-button { padding: 6px 10px; margin-right: 8px; cursor: pointer; }
+select { width: 100%; padding: 10px; background: #202823; color: inherit; border: 1px solid #607366; border-radius: 7px; font: inherit; }
 .hint { font-size: 12px; }
 .confirmation { display: flex; gap: 9px; align-items: start; font-size: 12px; font-weight: 400; }
 .confirmation input { margin-top: 4px; accent-color: #b5e0be; }
