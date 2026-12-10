@@ -9,6 +9,10 @@ function browser(options = {}) {
   let listener;
   let clicks = 0;
   let edits = 0;
+  let menuClicks = 0;
+  let downloads = 0;
+  let menuOpen = !!options.menuOpen;
+  let menuPolls = 0;
   let now = 1000;
   const images = [...(options.images || [])];
   const notices = [];
@@ -24,9 +28,33 @@ function browser(options = {}) {
     innerText: "add New project"
   };
   const location = { origin: "https://flow.google.com", pathname: options.home ? "/" : "/project/abc-123", href: "https://flow.google.com/project/abc-123" };
+  const more = {
+    getClientRects: () => options.hiddenMenu ? [] : [1],
+    matches: () => !!options.disabledMenu,
+    getAttribute: (name) => name === "aria-expanded" ? String(menuOpen) : null,
+    click() {
+      menuClicks++;
+      menuOpen = true;
+      if (options.navigateOnMenu) location.pathname = "/project/other";
+    }
+  };
+  const download = {
+    getClientRects: () => options.hiddenDownload ? [] : [1],
+    matches: () => !!options.disabledDownload,
+    getAttribute: (name) => name === "aria-disabled" && options.ariaDisabledDownload ? "true" : null,
+    querySelector: () => ({ textContent: " Download project " }),
+    click() { downloads++; }
+  };
+  const unrelated = { ...download, querySelector: () => ({ textContent: "Delete project" }),
+    click() { assert.fail("An unrelated menu action must never be clicked"); } };
   const context = {
     document: {
       querySelectorAll(selector) {
+        if (selector === 'button[aria-label="More options"][aria-haspopup="menu"]') return options.noMenu ? [] : options.duplicateMenu ? [more, more] : [more];
+        if (selector === '[role="menuitem"]') {
+          if (!menuOpen || menuPolls++ < (options.menuDelay || 0)) return [];
+          return options.noDownload ? [unrelated] : options.duplicateDownload ? [download, download, unrelated] : [unrelated, download];
+        }
         if (selector === "flow-project-card") return options.projects || [];
         if (selector.startsWith('[role="textbox"]')) return options.duplicate ? [editor, editor] : [editor];
         if (selector === "img") return images;
@@ -54,10 +82,52 @@ function browser(options = {}) {
   vm.runInNewContext(code, context);
   return {
     send: (extra = {}) => new Promise((resolve) => listener({ source: "flow-scene-queue", action: "submit", prompt: "A beach.", projectUrl: "https://flow.google.com/project/abc-123", attemptId: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", ...extra }, { id: "test" }, resolve)),
-    clicks: () => clicks, edits: () => edits,
+    clicks: () => clicks, edits: () => edits, menuClicks: () => menuClicks, downloads: () => downloads,
     images, notices, tick: () => { now += 1100; }
   };
 }
+
+test("download readiness is read-only and one request clicks the native export once", async () => {
+  for (const options of [{}, { menuOpen: true }, { menuDelay: 2 }]) {
+    const page = browser(options);
+    const ready = await page.send({ action: "check-download" });
+    assert.equal(ready.data.ready, true);
+    assert.equal(page.menuClicks(), 0);
+    assert.equal(page.downloads(), 0);
+    const result = await page.send({ action: "download-project" });
+    assert.equal(result.ok, true);
+    assert.equal(result.data.requested, true);
+    assert.equal(result.data.completed, undefined);
+    assert.equal(page.menuClicks(), options.menuOpen ? 0 : 1);
+    assert.equal(page.downloads(), 1);
+    assert.equal(page.clicks(), 0);
+    assert.equal(page.edits(), 0);
+  }
+});
+
+test("downloads stop on unavailable or ambiguous controls and changed projects", async () => {
+  for (const options of [{ home: true }, { noMenu: true }, { hiddenMenu: true }, { disabledMenu: true },
+    { duplicateMenu: true }, { noDownload: true }, { hiddenDownload: true }, { disabledDownload: true },
+    { ariaDisabledDownload: true }, { duplicateDownload: true }, { navigateOnMenu: true }]) {
+    const page = browser(options);
+    const result = await page.send({ action: "download-project" });
+    assert.equal(result.ok, false, JSON.stringify(options));
+    assert.ok(result.error);
+    assert.equal(page.downloads(), 0);
+    assert.equal(page.clicks(), 0);
+  }
+  const page = browser();
+  assert.equal((await page.send({ action: "download-project", projectUrl: "https://flow.google.com/project/wrong" })).ok, false);
+  assert.equal(page.menuClicks(), 0);
+});
+
+test("concurrent download requests cannot click twice or submit a generation", async () => {
+  const page = browser({ menuDelay: 2 });
+  const results = await Promise.all([page.send({ action: "download-project" }), page.send({ action: "download-project" }), page.send()]);
+  assert.equal(results.filter((result) => result.ok).length, 1);
+  assert.equal(page.downloads(), 1);
+  assert.equal(page.clicks(), 0);
+});
 
 test("lists loaded named project cards, deduplicates URLs and ignores unsafe links", async () => {
   const card = (path, name) => ({ querySelector: (selector) => selector.startsWith("a[")

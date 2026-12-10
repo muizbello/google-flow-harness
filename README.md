@@ -70,7 +70,9 @@ npm run check
 npm test
 ```
 
-Use `npm.cmd` in PowerShell when script execution is disabled. [GitHub Actions](.github/workflows/ci.yml) runs these same commands for pushes and pull requests. Tests cover parsing, ordering, save-before-send behavior, paused and interrupted runs, project creation, and result matching using a simulated DOM. They do not prove compatibility with the live Flow UI.
+Use `npm.cmd` in PowerShell when script execution is disabled. [GitHub Actions](.github/workflows/ci.yml) runs these same commands for pushes and pull requests. Tests cover parsing, ordering, save-before-send behavior, paused and interrupted runs, project creation, result matching, project selection and native download requests using a simulated DOM. Download tests cover delayed readiness, unavailable or ambiguous controls, changed or closed tabs, concurrent clicks and lost replies without automatic retries. They do not prove compatibility with the live Flow UI.
+
+To check downloads in Chrome, reload the extension, refresh Flow home, load the project list and download one selected project. Confirm that the new tab opens the intended project and that Chrome shows the resulting file in its downloads. Wait for Chrome to report completion before closing the Flow tab.
 
 Optional, if TypeScript is already installed:
 

@@ -14,6 +14,8 @@ async function panel(options = {}) {
   let locked = false;
   let paused = false;
   let creates = 0;
+  let downloads = 0;
+  let readinessChecks = 0;
   const opened = [];
   let tabUrl = options.home ? "https://flow.google.com/" : "https://flow.google.com/project/abc-123";
   const elements = new Map();
@@ -50,10 +52,32 @@ async function panel(options = {}) {
         onChanged: { addListener() {} }
       },
       tabs: {
-        async create(settings) { opened.push(settings); },
+        async create(settings) { opened.push(settings); return { id: 2, url: settings.url }; },
         async query() { return [{ id: 1, url: tabUrl }]; },
-        async get() { return { id: 1, url: tabUrl }; },
+        async get(id) {
+          if (id === 2) {
+            if (options.closedDownloadTab) throw new Error("Download tab was closed");
+            return { id, url: options.downloadTabUrl || opened.at(-1).url, status: options.loadingDownloadTab ? "loading" : "complete" };
+          }
+          return { id: 1, url: tabUrl };
+        },
         async sendMessage(id, message) {
+          if (message.action === "check-download") {
+            assert.equal(id, 2);
+            assert.equal(message.projectUrl, opened.at(-1).url);
+            readinessChecks++;
+            if (readinessChecks <= (options.readinessDisconnects || 0)) throw new Error("Content script is loading");
+            if (options.readinessError) return { ok: false, error: options.readinessError };
+            return { ok: true, data: { ready: !options.downloadNotReady } };
+          }
+          if (message.action === "download-project") {
+            assert.equal(id, 2);
+            assert.equal(message.projectUrl, opened.at(-1).url);
+            downloads++;
+            if (options.loseDownloadReply) throw new Error("Download reply was lost");
+            if (options.downloadError) return { ok: false, error: options.downloadError };
+            return { ok: true, data: { requested: !options.unconfirmedDownload } };
+          }
           if (message.action === "list-projects") return { ok: true, data: options.projects || [] };
           if (message.action === "check-create-project") return options.noCreate ? { ok: false, error: "New project button missing" } : { ok: true };
           if (message.action === "create-project") {
@@ -71,12 +95,13 @@ async function panel(options = {}) {
         }
       }
     },
-    URL, Blob, setTimeout
+    URL, Blob, setTimeout: (fn) => setTimeout(fn, 0)
   };
   vm.runInNewContext(source, context);
   await new Promise(setImmediate);
   return {
     get, sends: () => sends, saved: () => saved, creates: () => creates, opened,
+    downloads: () => downloads, readinessChecks: () => readinessChecks,
     click: (id) => get(id).handlers.click(),
     async import() {
       get("file").files = [{ name: "scenes.md", size: markdown.length, text: async () => markdown }];
@@ -84,6 +109,54 @@ async function panel(options = {}) {
     }
   };
 }
+
+test("download waits for readiness, sends once and preserves the scene queue", async () => {
+  const projects = [{ name: "Film", url: "https://flow.google.com/project/selected" }];
+  const app = await panel({ home: true, projects, readinessDisconnects: 2 });
+  const original = structuredClone(app.saved());
+  await app.click("download-project");
+  assert.equal(app.opened.length, 0);
+  await app.click("load-projects");
+  app.get("project-picker").value = projects[0].url;
+  await Promise.all([app.click("download-project"), app.click("download-project"), app.click("run")]);
+  assert.equal(app.opened.length, 1);
+  assert.equal(app.readinessChecks(), 3);
+  assert.equal(app.downloads(), 1);
+  assert.equal(app.sends(), 0);
+  assert.deepEqual(app.saved(), original);
+  assert.equal(app.get("settings").checked, false);
+  assert.match(app.get("message").textContent, /Download requested/);
+  assert.match(app.get("message").textContent, /Check Chrome's downloads/);
+});
+
+test("downloads never resend after a lost reply, failure or unconfirmed response", async () => {
+  const projects = [{ name: "Film", url: "https://flow.google.com/project/selected" }];
+  for (const options of [{ loseDownloadReply: true }, { downloadError: "Download project is disabled" }, { unconfirmedDownload: true }]) {
+    const app = await panel({ home: true, projects, ...options });
+    await app.click("load-projects");
+    app.get("project-picker").value = projects[0].url;
+    await app.click("download-project");
+    assert.equal(app.downloads(), 1);
+    assert.equal(app.get("message").dataset.error, "true");
+    assert.match(app.get("message").textContent, /Check Chrome's downloads before retrying/);
+  }
+});
+
+test("downloads stop before sending on navigation, tab closure, timeout or ambiguous controls", async () => {
+  const projects = [{ name: "Film", url: "https://flow.google.com/project/selected" }];
+  for (const options of [{ downloadTabUrl: "https://flow.google.com/project/other" },
+    { downloadTabUrl: "https://accounts.google.com/" }, { closedDownloadTab: true },
+    { loadingDownloadTab: true }, { downloadNotReady: true }, { readinessDisconnects: 30 },
+    { readinessError: "More than one More options menu is visible" }]) {
+    const app = await panel({ home: true, projects, ...options });
+    await app.click("load-projects");
+    app.get("project-picker").value = projects[0].url;
+    await app.click("download-project");
+    assert.equal(app.downloads(), 0, JSON.stringify(options));
+    assert.equal(app.opened.length, 1);
+    assert.equal(app.get("message").dataset.error, "true");
+  }
+});
 
 test("project picker opens only a loaded project without rebinding the saved queue", async () => {
   const saved = core.reserveSubmission(core.parseMarkdown(markdown), "https://flow.google.com/project/original");
